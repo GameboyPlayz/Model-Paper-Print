@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Question Paper Maker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-serif-academic {
+      font-family: 'Merriweather', serif;
+    }
+    /* Print Stylesheet for clean Question Paper & Answer Key printing */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+      input, select, textarea {
+        border: 1px solid #9ca3af !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      .paper-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-gradient-to-r from-indigo-900 via-blue-900 to-indigo-800 text-white shadow-md no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-indigo-950 flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          QP
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">AI Question Paper Maker</h1>
+          <p class="text-xs sm:text-sm text-indigo-200">Interactive Assessment &amp; Auto-Grading Generator</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnSampleTop" type="button" onclick="loadSamplePaper()" class="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-indigo-950 text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          Try Sample Paper
+        </button>
+        <button id="btnPrint" onclick="window.print()" class="hidden px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+          Print Paper
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- API Key Bar (Persisted in localStorage for standalone file:// usage) -->
+    <div class="lg:col-span-12 no-print">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-800">Gemini API Key <span class="font-normal text-slate-500">(Saved locally in your browser)</span></p>
+            <p class="text-[11px] text-slate-500">Optional: Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 underline hover:text-indigo-800">aistudio.google.com/apikey</a>, or use <strong>Offline Smart Generator</strong>.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <input type="password" id="apiKeyInput" placeholder="Paste Gemini API Key (AIza...)" class="flex-1 sm:w-56 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition" />
+          <button type="button" id="btnSaveKey" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer shrink-0">Save</button>
+          <button type="button" id="btnTestKey" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer shrink-0">Test Key</button>
+          <span id="keySavedBadge" class="hidden text-xs font-semibold text-emerald-600 shrink-0">Saved ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left Panel: Configuration -->
+    <aside class="lg:col-span-4 no-print">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sticky top-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+          Configure Question Paper
+        </h2>
+
+        <form id="configForm" class="space-y-4">
+          <!-- Generation Mode -->
+          <div>
+            <label for="genMode" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Generation Mode</label>
+            <select id="genMode" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
+              <option value="auto" selected>Auto (AI if key saved, else Offline)</option>
+              <option value="ai">AI Mode (Gemini API)</option>
+              <option value="offline">Offline Smart Generator (No Key Needed)</option>
+            </select>
+          </div>
+
+          <!-- Grade -->
+          <div>
+            <label for="gradeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Grade / Class</label>
+            <select id="gradeSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
+              <option value="Grade 1">Grade 1</option>
+              <option value="Grade 2">Grade 2</option>
+              <option value="Grade 3">Grade 3</option>
+              <option value="Grade 4">Grade 4</option>
+              <option value="Grade 5">Grade 5</option>
+              <option value="Grade 6">Grade 6</option>
+              <option value="Grade 7" selected>Grade 7</option>
+              <option value="Grade 8">Grade 8</option>
+              <option value="Grade 9">Grade 9</option>
+              <option value="Grade 10">Grade 10</option>
+              <option value="Grade 11">Grade 11</option>
+              <option value="Grade 12">Grade 12</option>
+            </select>
+          </div>
+
+          <!-- Subject -->
+          <div>
+            <label for="subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Subject</label>
+            <select id="subject" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
+              <option value="Science">Science</option>
+              <option value="Mathematics">Mathematics</option>
+              <option value="English">English (Literature & Grammar)</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="Sanskrit">Sanskrit</option>
+              <option value="History & Civics">History & Civics</option>
+              <option value="Geography">Geography</option>
+              <option value="Computer Science">Computer Science</option>
+            </select>
+          </div>
+
+          <!-- Topic / Custom Prompt -->
+          <div>
+            <label for="topicPrompt" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Chapters / Topics / Instructions</label>
+            <div class="flex gap-1.5 mb-2">
+              <select id="chapterSelect" class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none">
+                <option value="">-- Pick a chapter to add --</option>
+              </select>
+              <button type="button" id="btnAddChapter" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer shrink-0">+ Add</button>
+            </div>
+            <textarea id="topicPrompt" rows="3" placeholder="e.g., Linear Equations, Percentages, Speed & Time, Heat..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition"></textarea>
+            <p class="text-[11px] text-slate-400 mt-1">Pick multiple chapters above or type any custom topic.</p>
+          </div>
+
+          <!-- Difficulty -->
+          <div>
+            <label for="difficulty" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Difficulty Level</label>
+            <select id="difficulty" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
+              <option value="Easy">Easy (Foundational)</option>
+              <option value="Medium" selected>Medium (Standard)</option>
+              <option value="Challenging">Challenging (HOTS & Application)</option>
+            </select>
+          </div>
+
+          <!-- Question Style -->
+          <div>
+            <label for="questionStyle" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Question Style</label>
+            <select id="questionStyle" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 transition">
+              <option value="Calculation & Numericals" selected>Calculation & Numericals (Default)</option>
+              <option value="Balanced">Balanced (Theory + Numericals)</option>
+              <option value="Conceptual / Theory">Conceptual / Theory</option>
+            </select>
+          </div>
+
+          <!-- Question Counts -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Question Counts</span>
+              <div class="flex items-center gap-1.5">
+                <label for="totalMarksInput" class="text-xs font-semibold text-indigo-700">Total Marks:</label>
+                <input type="number" id="totalMarksInput" min="1" max="100" value="20" class="w-16 rounded-lg border border-indigo-300 bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-900 text-center focus:border-indigo-500 focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label for="countMcq" class="block text-xs font-medium text-slate-600 mb-1">MCQs (1m)</label>
+                <input type="number" id="countMcq" min="0" max="15" value="4" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label for="countMatch" class="block text-xs font-medium text-slate-600 mb-1">Match Pairs (1m)</label>
+                <input type="number" id="countMatch" min="0" max="10" value="4" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label for="countFill" class="block text-xs font-medium text-slate-600 mb-1">Fill Blanks (1m)</label>
+                <input type="number" id="countFill" min="0" max="15" value="4" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label for="countLong" class="block text-xs font-medium text-slate-600 mb-1">Long Ans (4m)</label>
+                <input type="number" id="countLong" min="0" max="8" value="2" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Generate Button -->
+          <button type="submit" id="btnGenerate" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            Generate Question Paper
+          </button>
+        </form>
+
+        <!-- Error / Status Message Box -->
+        <div id="statusBox" class="hidden mt-4 p-3 rounded-xl text-xs font-medium"></div>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Interactive Question Paper -->
+    <section class="lg:col-span-8">
+      <!-- Empty State -->
+      <div id="emptyState" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-10 text-center flex flex-col items-center justify-center min-h-[420px]">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 mb-1">Ready to Create Your Paper</h3>
+        <p class="text-sm text-slate-500 max-w-md mb-5">Enter your Gemini API key above, select your grade, subject &amp; topics, and click <strong>Generate Question Paper</strong>—or test everything right now with a sample paper.</p>
+        <button type="button" onclick="loadSamplePaper()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-indigo-950 text-sm font-semibold transition cursor-pointer shadow-sm">
+          Try Sample Paper (No API Key Needed)
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingState" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center flex flex-col items-center justify-center min-h-[420px]">
+        <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <h3 class="text-base font-bold text-slate-900 mb-1">Crafting Your Question Paper...</h3>
+        <p class="text-xs text-slate-500">Generating MCQs, Match the Following, Fill in the Blanks, and Long Answer questions.</p>
+      </div>
+
+      <!-- Rendered Question Paper -->
+      <div id="paperContainer" class="hidden paper-container bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <!-- Paper Header -->
+        <div class="border-b-2 border-slate-800 pb-4 mb-6 text-center">
+          <p class="text-xs font-bold uppercase tracking-widest text-indigo-700 mb-1">Practice Assessment</p>
+          <h2 id="paperTitle" class="font-serif-academic text-xl sm:text-2xl font-bold text-slate-900">Assessment</h2>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs sm:text-sm text-slate-600 font-medium">
+            <span>Subject: <strong id="paperSubject" class="text-slate-900"></strong></span>
+            <span>Class: <strong id="paperGrade" class="text-slate-900">Grade 7</strong></span>
+            <span>Max Marks: <strong id="paperMarks" class="text-slate-900"></strong></span>
+          </div>
+        </div>
+
+        <!-- Score Banner (Visible after grading) -->
+        <div id="scoreBanner" class="hidden mb-6 p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Total Score</p>
+            <p id="scoreText" class="text-xl font-bold text-indigo-950">0 / 0</p>
+          </div>
+          <p id="scoreBreakdown" class="text-xs text-indigo-800 max-w-sm">All sections graded.</p>
+        </div>
+
+        <!-- Sections Wrapper -->
+        <div id="sectionsWrapper" class="space-y-8"></div>
+
+        <!-- Action Footer -->
+        <div class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+          <button type="button" id="btnReset" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+            Reset Answers
+          </button>
+          <button type="button" id="btnGrade" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Check Answers & Grade
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // State
+    let currentPaper = null;
+    let shuffledMatchOptions = [];
+
+    // DOM Elements
+    const configForm = document.getElementById('configForm');
+    const emptyState = document.getElementById('emptyState');
+    const loadingState = document.getElementById('loadingState');
+    const paperContainer = document.getElementById('paperContainer');
+    const sectionsWrapper = document.getElementById('sectionsWrapper');
+    const statusBox = document.getElementById('statusBox');
+    const scoreBanner = document.getElementById('scoreBanner');
+    const scoreText = document.getElementById('scoreText');
+    const btnPrint = document.getElementById('btnPrint');
+    const btnGrade = document.getElementById('btnGrade');
+    const btnReset = document.getElementById('btnReset');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const btnSaveKey = document.getElementById('btnSaveKey');
+    const btnTestKey = document.getElementById('btnTestKey');
+    const keySavedBadge = document.getElementById('keySavedBadge');
+    const genModeSelect = document.getElementById('genMode');
+    const totalMarksInput = document.getElementById('totalMarksInput');
+    const countMcqInput = document.getElementById('countMcq');
+    const countMatchInput = document.getElementById('countMatch');
+    const countFillInput = document.getElementById('countFill');
+    const countLongInput = document.getElementById('countLong');
+    const subjectSelect = document.getElementById('subject');
+    const chapterSelect = document.getElementById('chapterSelect');
+    const btnAddChapter = document.getElementById('btnAddChapter');
+    const topicPromptInput = document.getElementById('topicPrompt');
+
+    // Comprehensive Chapter Bank across all subjects
+    const CHAPTER_BANK = {
+      Mathematics: [
+        "Integers & Properties", "Fractions & Decimals", "Rational Numbers", "Exponents & Powers",
+        "Algebraic Expressions", "Linear Equations in One Variable", "Ratio, Proportion & Unitary Method",
+        "Percentages, Profit & Loss", "Simple & Compound Interest", "Lines & Angles",
+        "Triangles & Congruence", "Pythagoras Theorem", "Perimeter & Area (Mensuration)",
+        "Surface Area & Volume", "Circles & Constructions", "Symmetry & Visualising Solid Shapes",
+        "Data Handling & Probability", "Statistics (Mean, Median, Mode)", "Quadratic Equations", "Trigonometry Basics"
+      ],
+      Science: [
+        "Nutrition in Plants", "Nutrition in Animals", "Fibre to Fabric", "Heat & Temperature",
+        "Acids, Bases & Salts", "Physical & Chemical Changes", "Weather, Climate & Adaptations",
+        "Winds, Storms & Cyclones", "Soil & Conservation", "Respiration in Organisms",
+        "Transportation in Animals & Plants", "Reproduction in Plants", "Motion & Time (Speed)",
+        "Electric Current & Its Effects", "Light, Mirrors & Lenses", "Water: A Precious Resource",
+        "Forests: Our Lifeline", "Wastewater Story", "Force, Pressure & Friction", "Sound & Waves"
+      ],
+      English: [
+        "Reading Comprehension (Unseen Passage)", "Tenses & Aspect", "Active & Passive Voice",
+        "Direct & Indirect Speech", "Modals & Auxiliaries", "Prepositions & Conjunctions",
+        "Clauses & Sentence Transformation", "Determiners & Articles", "Synonyms, Antonyms & Idioms",
+        "Formal & Informal Letter Writing", "Notice, Message & Email Writing", "Essay & Paragraph Writing",
+        "Story Writing", "Poetry Analysis & Literary Devices"
+      ],
+      Hindi: [
+        "अपठित गद्यांश (Unseen Passage)", "संज्ञा, सर्वनाम और विशेषण", "क्रिया और काल",
+        "समास और संधि", "उपसर्ग और प्रत्यय", "पर्यायवाची और विलोम शब्द",
+        "मुहावरे और लोकोक्तियाँ", "वाक्य भेद और अशुद्धि शोधन", "पत्र लेखन (औपचारिक/अनौपचारिक)",
+        "अनुच्छेद और निबंध लेखन", "संवाद लेखन", "पद्यांश एवं काव्यांश बोध"
+      ],
+      Spanish: [
+        "Saludos y Presentaciones (Greetings)", "Los Números, Días y Meses", "Artículos y Género (el/la/los/las)",
+        "Verbos Ser y Estar", "Presente de Indicativo (Verbos Regulares)", "Verbos Irregulares (Tener, Ir, Hacer)",
+        "La Familia y Descripción Física", "La Casa y los Muebles", "La Comida y el Restaurante",
+        "La Rutina Diaria (Verbos Reflexivos)", "Pretérito Indefinido (Past Tense)", "Mi Ciudad y Direcciones"
+      ],
+      French: [
+        "Les Salutations et Se Présenter", "Les Nombres, Jours et Mois", "Les Articles Définis et Indéfinis",
+        "Les Verbes Être et Avoir", "Les Verbes en -ER, -IR, -RE", "Les Adjectifs Possessifs",
+        "La Famille et Les Amis", "L'École et Les Matières", "La Nourriture et Les Boissons",
+        "Les Loisirs et Le Sport", "Le Passé Composé", "La Météo et Les Saisons"
+      ],
+      Sanskrit: [
+        "शब्दरूपाणि (बालक, लता, फल)", "धातुरूपाणि (लट्, लृट्, लङ् लकाराः)", "सन्धिः (स्वर, व्यञ्जन, विसर्ग)",
+        "समासः (तत्पुरुष, द्वन्द्व, बहुव्रीहि)", "प्रत्ययाः (क्त्वा, तुमुन्, ल्यप्)", "उपसर्गाः एवं अव्ययानि",
+        "कारक एवं विभक्ति प्रयोगः", "संख्यावाचक शब्दाः", "पर्यायवाची एवं विलोमपदानि", "अनुच्छेद लेखनम् एवं अनुवादः"
+      ],
+      "History & Civics": [
+        "Tracing Changes Through a Thousand Years", "New Kings and Kingdoms", "The Delhi Sultans",
+        "The Mughal Empire", "Rulers and Buildings", "Towns, Traders and Craftspersons",
+        "Devotional Paths to the Divine", "The Making of Regional Cultures", "On Equality & Democracy",
+        "Role of the Government in Health", "How the State Government Works", "Understanding Media & Advertising"
+      ],
+      Geography: [
+        "Environment & Ecosystems", "Inside Our Earth (Rocks & Minerals)", "Our Changing Earth (Earthquakes & Volcanoes)",
+        "Air & Atmosphere", "Water & Ocean Currents", "Natural Vegetation and Wildlife",
+        "Human Environment: Settlement & Transport", "Life in the Deserts (Sahara & Ladakh)", "Resources & Conservation"
+      ],
+      "Computer Science": [
+        "Number Systems (Binary, Decimal, Hex)", "HTML & CSS Web Design", "Python Basics (Variables & Loops)",
+        "Algorithms & Flowcharts", "Database & SQL Basics", "Cyber Safety & Ethics",
+        "Computer Networks & Internet", "Spreadsheet Formulas & Charts"
+      ]
+    };
+
+    function populateChapters() {
+      const subj = subjectSelect.value;
+      const list = CHAPTER_BANK[subj] || [];
+      chapterSelect.innerHTML = '<option value="">-- Pick a chapter to add --</option>';
+      list.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = ch;
+        opt.textContent = ch;
+        chapterSelect.appendChild(opt);
+      });
+    }
+
+    subjectSelect.addEventListener('change', populateChapters);
+    populateChapters();
+
+    btnAddChapter.addEventListener('click', () => {
+      const chosen = chapterSelect.value;
+      if (!chosen) return;
+      const current = topicPromptInput.value.trim();
+      if (!current) {
+        topicPromptInput.value = chosen;
+      } else if (!current.toLowerCase().includes(chosen.toLowerCase())) {
+        topicPromptInput.value = `${current}, ${chosen}`;
+      }
+      chapterSelect.value = '';
+    });
+
+    // Sync Total Marks <-> Question Counts
+    function updateTotalMarksFromCounts() {
+      const m = parseInt(countMcqInput.value, 10) || 0;
+      const ma = parseInt(countMatchInput.value, 10) || 0;
+      const f = parseInt(countFillInput.value, 10) || 0;
+      const l = parseInt(countLongInput.value, 10) || 0;
+      totalMarksInput.value = m + ma + f + (l * 4);
+    }
+
+    [countMcqInput, countMatchInput, countFillInput, countLongInput].forEach(el => {
+      el.addEventListener('input', updateTotalMarksFromCounts);
+    });
+
+    totalMarksInput.addEventListener('input', () => {
+      let target = parseInt(totalMarksInput.value, 10);
+      if (Number.isNaN(target) || target < 1) return;
+      if (target > 100) target = 100;
+
+      // Allocate ~40% of marks to Long Answers (4 marks each), max 8 questions
+      const longCount = Math.min(8, Math.floor((target * 0.4) / 4));
+      const remaining = target - (longCount * 4);
+
+      // Distribute remaining 1-mark questions across MCQ, Match, and Fill in the Blanks
+      const base = Math.floor(remaining / 3);
+      const rem = remaining % 3;
+
+      countLongInput.value = longCount;
+      countMcqInput.value = base + (rem >= 1 ? 1 : 0);
+      countMatchInput.value = base + (rem >= 2 ? 1 : 0);
+      countFillInput.value = base;
+    });
+
+    // Load saved API key from localStorage safely
+    try {
+      const savedKey = localStorage.getItem('tsrs_gemini_api_key');
+      if (savedKey) apiKeyInput.value = savedKey;
+    } catch (e) {
+      // Ignore localStorage restrictions if any
+    }
+
+    btnSaveKey.addEventListener('click', () => {
+      try {
+        localStorage.setItem('tsrs_gemini_api_key', apiKeyInput.value.trim());
+        keySavedBadge.textContent = 'Saved ✓';
+        keySavedBadge.classList.remove('hidden');
+        setTimeout(() => keySavedBadge.classList.add('hidden'), 2000);
+      } catch (e) {
+        showStatus('Could not save key to localStorage, but you can still generate.', true);
+      }
+    });
+
+    btnTestKey.addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        showStatus('Please paste a Gemini API key first to test it.', true);
+        return;
+      }
+      btnTestKey.textContent = 'Testing...';
+      btnTestKey.disabled = true;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with OK' }] }] })
+        });
+        if (res.ok) {
+          showStatus('API Key is valid and working! ✓', false);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          const msg = errData?.error?.message || `HTTP ${res.status}`;
+          showStatus(`API Key test failed: ${msg}`, true);
+        }
+      } catch (err) {
+        showStatus(`Network error testing key: ${err.message}`, true);
+      } finally {
+        btnTestKey.textContent = 'Test Key';
+        btnTestKey.disabled = false;
+      }
+    });
+
+    // Pre-built Sample Paper for instant offline testing
+    function loadSamplePaper() {
+      hideStatus();
+      const selectedGrade = document.getElementById('gradeSelect').value;
+      currentPaper = {
+        title: `${selectedGrade} Mathematics — Algebra & Mensuration Practice`,
+        subject: "Mathematics",
+        grade: selectedGrade,
+        mcqs: [
+          {
+            question: "Solve for x: 3x - 7 = 14",
+            options: ["x = 5", "x = 7", "x = 21", "x = 3"],
+            correctIndex: 1,
+            explanation: "Add 7 to both sides: 3x = 21, then divide by 3: x = 7."
+          },
+          {
+            question: "What is 15% of 200?",
+            options: ["25", "30", "35", "15"],
+            correctIndex: 1,
+            explanation: "(15 / 100) × 200 = 30."
+          }
+        ],
+        matchTheFollowing: [
+          { columnA: "Perimeter of a square with side 6 cm", columnB: "24 cm" },
+          { columnA: "Area of a rectangle (8 cm × 5 cm)", columnB: "40 sq cm" },
+          { columnA: "(-12) × (-4)", columnB: "48" },
+          { columnA: "2³ + 3²", columnB: "17" }
+        ],
+        fillInTheBlanks: [
+          { sentence: "If x = 25, then 2x - ___ = 46", answer: "4" },
+          { sentence: "15% of ___ = 45", answer: "300" },
+          { sentence: "(-12) × ___ = 96", answer: "-8" }
+        ],
+        longAnswers: [
+          {
+            question: "A rectangular park is 45 m long and 30 m wide. A path 2.5 m wide is constructed outside the park. Find the area of the path.",
+            marks: 4,
+            modelAnswer: "Area of inner park = 45 × 30 = 1350 sq m. Outer dimensions = (45 + 5) m by (30 + 5) m = 50 m × 35 m. Outer area = 50 × 35 = 1750 sq m. Area of path = 1750 - 1350 = 400 sq m."
+          }
+        ]
+      };
+      emptyState.classList.add('hidden');
+      loadingState.classList.add('hidden');
+      renderPaper(currentPaper);
+      paperContainer.classList.remove('hidden');
+      btnPrint.classList.remove('hidden');
+    }
+
+    // Show inline status/error message (never use alert())
+    function showStatus(message, isError = false, allowHtml = false) {
+      if (allowHtml) {
+        statusBox.innerHTML = message;
+      } else {
+        statusBox.textContent = message;
+      }
+      statusBox.className = `mt-4 p-3 rounded-xl text-xs font-medium ${
+        isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+      }`;
+      statusBox.classList.remove('hidden');
+    }
+
+    function hideStatus() {
+      statusBox.classList.add('hidden');
+    }
+
+    // Procedural Offline Smart Generator (Works with ZERO API key)
+    function generateOfflinePaper(grade, subject, topicPrompt, difficulty, countMcq, countMatch, countFill, countLong) {
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+      const topic = (topicPrompt || '').toLowerCase();
+      const isLinear = /linear|equation|algebra/.test(topic);
+      const isPercent = /percent|profit|loss/.test(topic);
+      const isInteger = /integer/.test(topic);
+      const isMensuration = /area|perimeter|mensuration|rectangle|square/.test(topic);
+      const isFraction = /fraction|decimal|rational/.test(topic);
+      const isExponent = /exponent|power|indices/.test(topic);
+      const isGeometry = /triangle|angle|geometry|line/.test(topic);
+      const isSpeed = /speed|distance|time|motion/.test(topic);
+      const isHeat = /heat|temp|celsius|fahrenheit/.test(topic);
+      const isElectric = /electric|current|circuit|ohm/.test(topic);
+
+      const isScience = subject === 'Science';
+      const isMath = subject === 'Mathematics';
+      const isLanguage = ['Hindi', 'Spanish', 'French', 'Sanskrit', 'English'].includes(subject);
+      const mcqs = [];
+      const matchTheFollowing = [];
+      const fillInTheBlanks = [];
+      const longAnswers = [];
+
+      const langBanks = {
+        Hindi: {
+          mcqs: [
+            { q: '‘पुस्तक’ शब्द का बहुवचन रूप क्या है?', opts: ['पुस्तकें', 'पुस्तकों', 'पुस्तकाएँ', 'पुस्तकी'], ans: 0, exp: 'अकारांत स्त्रीलिंग शब्द ‘पुस्तक’ का बहुवचन ‘पुस्तकें’ होता है।' },
+            { q: '‘सूर्य’ का पर्यायवाची शब्द कौन-सा है?', opts: ['दिनकर', 'शशि', 'नीर', 'पवन'], ans: 0, exp: 'दिनकर, भास्कर और रवि सूर्य के पर्यायवाची हैं।' },
+            { q: '‘सच्चा’ शब्द का विलोम शब्द क्या है?', opts: ['झूठा', 'ईमानदार', 'अच्छा', 'साफ'], ans: 0, exp: '‘सच्चा’ का विपरीतार्थक शब्द ‘झूठा’ है।' },
+            { q: '‘वह विद्यालय जाता है।’ इस वाक्य में ‘जाता है’ क्या है?', opts: ['क्रिया', 'संज्ञा', 'विशेषण', 'सर्वनाम'], ans: 0, exp: 'जिस शब्द से किसी कार्य के करने या होने का बोध हो, उसे क्रिया कहते हैं।' }
+          ],
+          match: [
+            { a: 'दिन (विलोम)', b: 'रात' },
+            { a: 'जल (पर्यायवाची)', b: 'नीर' },
+            { a: 'लड़का (बहुवचन)', b: 'लड़के' },
+            { a: 'अध्यापक (स्त्रीलिंग)', b: 'अध्यापिका' }
+          ],
+          fill: [
+            { s: '‘आकाश’ का पर्यायवाची शब्द ___ है। (गगन / धरती)', a: 'गगन' },
+            { s: '‘काला’ का विलोम शब्द ___ होता है।', a: 'सफेद' },
+            { s: 'भारत की राजभाषा ___ है।', a: 'हिंदी' }
+          ],
+          long: [
+            { q: '‘समय का सदुपयोग’ विषय पर 60–80 शब्दों में एक अनुच्छेद लिखिए।', m: 'समय अनमोल है। जो व्यक्ति समय का सही उपयोग करता है, वह जीवन में सफलता प्राप्त करता है। हमें अपना प्रत्येक कार्य समय पर करना चाहिए।' }
+          ]
+        },
+        Spanish: {
+          mcqs: [
+            { q: 'How do you say "Good morning" in Spanish?', opts: ['Buenos días', 'Buenas noches', 'Hasta luego', 'Por favor'], ans: 0, exp: '"Buenos días" means Good morning.' },
+            { q: 'Choose the correct form of "ser" for "Yo": Yo ___ estudiante.', opts: ['soy', 'eres', 'es', 'somos'], ans: 0, exp: 'The first-person singular (yo) form of "ser" is "soy".' },
+            { q: 'What is the Spanish word for "The book"?', opts: ['El libro', 'La mesa', 'El lápiz', 'La silla'], ans: 0, exp: '"El libro" means the book.' },
+            { q: 'Which number is "veinticinco"?', opts: ['25', '15', '35', '52'], ans: 0, exp: 'Veinte (20) + cinco (5) = 25.' }
+          ],
+          match: [
+            { a: 'Gracias', b: 'Thank you' },
+            { a: 'Por favor', b: 'Please' },
+            { a: 'Amigo', b: 'Friend' },
+            { a: 'Rojo', b: 'Red' }
+          ],
+          fill: [
+            { s: 'Hola, ¿cómo ___ tú? (estás / soy)', a: 'estás' },
+            { s: 'Me ___ María. (llamo / tengo)', a: 'llamo' },
+            { s: 'Uno, dos, ___, cuatro.', a: 'tres' }
+          ],
+          long: [
+            { q: 'Write a short self-introduction in Spanish (4–5 sentences) including your name, age, and where you live.', m: 'Hola, me llamo [Nombre]. Tengo [edad] años. Vivo en [ciudad]. Soy estudiante y me gusta leer.' }
+          ]
+        },
+        French: {
+          mcqs: [
+            { q: 'How do you say "Thank you very much" in French?', opts: ['Merci beaucoup', 'Bonjour', 'Au revoir', 'S’il vous plaît'], ans: 0, exp: '"Merci beaucoup" means Thank you very much.' },
+            { q: 'Complete with the correct form of "être": Nous ___ amis.', opts: ['sommes', 'suis', 'êtes', 'sont'], ans: 0, exp: 'The "nous" form of être is "sommes".' },
+            { q: 'What does "La pomme" mean in English?', opts: ['The apple', 'The bread', 'The water', 'The school'], ans: 0, exp: '"La pomme" means the apple.' },
+            { q: 'Which number is "quinze"?', opts: ['15', '5', '50', '14'], ans: 0, exp: '"Quinze" is 15 in French.' }
+          ],
+          match: [
+            { a: 'Bonjour', b: 'Hello / Good morning' },
+            { a: 'Livre', b: 'Book' },
+            { a: 'Bleu', b: 'Blue' },
+            { a: 'Chien', b: 'Dog' }
+          ],
+          fill: [
+            { s: 'Je ___ étudiant. (suis / es)', a: 'suis' },
+            { s: 'Comment ___ -vous? (allez / vais)', a: 'allez' },
+            { s: 'Un, deux, ___, quatre.', a: 'trois' }
+          ],
+          long: [
+            { q: 'Write 4–5 sentences in French describing your family or your favorite hobby.', m: 'Bonjour! J’ai une petite famille. J’aime lire des livres et jouer au football avec mes amis.' }
+          ]
+        },
+        Sanskrit: {
+          mcqs: [
+            { q: '‘पठति’ इत्यस्य कः अर्थः?', opts: ['पढ़ता है', 'लिखता है', 'जाता है', 'खाता है'], ans: 0, exp: '‘पठ्’ धातु लट् लकार प्रथम पुरुष एकवचन ‘पठति’ का अर्थ ‘पढ़ता है’ होता है।' },
+            { q: '‘बालकः’ शब्दस्य बहुवचनं किम्?', opts: ['बालकाः', 'बालकौ', 'बालकम्', 'बालकेन'], ans: 0, exp: 'अकारान्त पुल्लिंग ‘बालक’ शब्द का प्रथमा बहुवचन ‘बालकाः’ है।' },
+            { q: '‘जलं’ शब्दस्य पर्यायपदं किम्?', opts: ['नीरम्', 'अग्निः', 'वायुः', 'गगनम्'], ans: 0, exp: '‘जलम्’ का पर्यायवाची ‘नीरम्’ है।' },
+            { q: '‘गच्छति’ कस्मिन् लकारे अस्ति?', opts: ['लट् लकारे', 'लृट् लकारे', 'लङ् लकारे', 'लोट् लकारे'], ans: 0, exp: '‘गच्छति’ वर्तमानकाल अर्थात् लट् लकार में है।' }
+          ],
+          match: [
+            { a: 'अश्वः', b: 'घोड़ा' },
+            { a: 'पुस्तकम्', b: 'किताब' },
+            { a: 'सूर्यः', b: 'रविः' },
+            { a: 'गच्छति', b: 'जाता है' }
+          ],
+          fill: [
+            { s: 'सः विद्यालयं ___। (गच्छति / गच्छसि)', a: 'गच्छति' },
+            { s: 'अहं संस्कृतं ___। (पठामि / पठति)', a: 'पठामि' },
+            { s: 'सत्यमेव ___।', a: 'जयते' }
+          ],
+          long: [
+            { q: '‘मम विद्यालयः’ विषये पञ्च वाक्यानि संस्कृते लिखत।', m: 'मम विद्यालयस्य नाम अतीव सुन्दरम् अस्ति। अत्र अनेके अध्यापकाः पाठयन्ति। अहं प्रतिदिनं विद्यालयं गच्छामि।' }
+          ]
+        }
+      };
+
+      // Procedural MCQ generators
+      for (let i = 0; i < countMcq; i++) {
+        if (langBanks[subject]) {
+          const item = langBanks[subject].mcqs[i % langBanks[subject].mcqs.length];
+          mcqs.push({ question: item.q, options: item.opts, correctIndex: item.ans, explanation: item.exp });
+        } else if (!isMath && !isScience) {
+            const ans = (pct * base) / 100;
+            const opts = shuffle([`${ans}`, `${ans + 10}`, `${ans + 25}`, `${Math.max(5, ans - 15)}`]);
+            mcqs.push({
+              question: `What is ${pct}% of ${base}?`,
+              options: opts,
+              correctIndex: opts.indexOf(`${ans}`),
+              explanation: `(${pct} / 100) × ${base} = ${ans}.`
+            });
+          } else if (type === 2) {
+            const a = -rand(3, 12);
+            const b = rand(2, 9);
+            const ans = a * b;
+            const opts = shuffle([`${ans}`, `${-ans}`, `${ans + 6}`, `${a + b}`]);
+            mcqs.push({
+              question: `Evaluate: (${a}) × ${b}`,
+              options: opts,
+              correctIndex: opts.indexOf(`${ans}`),
+              explanation: `A negative integer multiplied by a positive integer gives a negative product: ${ans}.`
+            });
+          } else {
+            const l = rand(6, 15);
+            const w = rand(4, 10);
+            const p = 2 * (l + w);
+            const opts = shuffle([`${p} cm`, `${l * w} cm`, `${l + w} cm`, `${p + 4} cm`]);
+            mcqs.push({
+              question: `Find the perimeter of a rectangle with length ${l} cm and breadth ${w} cm.`,
+              options: opts,
+              correctIndex: opts.indexOf(`${p} cm`),
+              explanation: `Perimeter = 2 × (l + b) = 2 × (${l} + ${w}) = ${p} cm.`
+            });
+          }
+        }
+      }
+
+      // Procedural Match the Following
+      const usedColA = new Set();
+      for (let i = 0; i < countMatch; i++) {
+        if (isLinear) {
+          let expr, ans;
+          do {
+            const x = rand(2, 15);
+            const a = rand(2, 6);
+            const b = rand(1, 10);
+            expr = `${a}x + ${b} = ${a * x + b}`;
+            ans = `x = ${x}`;
+          } while (usedColA.has(expr));
+          usedColA.add(expr);
+          matchTheFollowing.push({ columnA: expr, columnB: ans });
+        } else if (isScience || isSpeed) {
+          const d = rand(2, 9) * 20;
+          const t = rand(2, 5);
+          const s = d / t;
+          matchTheFollowing.push({
+            columnA: `Speed when Distance = ${d} km, Time = ${t} hr`,
+            columnB: `${s} km/h`
+          });
+        } else {
+          let a, b, expr, ans;
+          do {
+            a = rand(3, 14);
+            b = rand(2, 9);
+            if (i % 3 === 0) {
+              expr = `Area of square (side ${a} cm)`;
+              ans = `${a * a} sq cm`;
+            } else if (i % 3 === 1) {
+              expr = `(-${a}) × (-${b})`;
+              ans = `${a * b}`;
+            } else {
+              expr = `Ratio ${a * 2} : ${b * 2} in simplest form`;
+              ans = `${a}:${b}`;
+            }
+          } while (usedColA.has(expr));
+          usedColA.add(expr);
+          matchTheFollowing.push({ columnA: expr, columnB: ans });
+        }
+      }
+
+      // Procedural Fill in the Blanks
+      for (let i = 0; i < countFill; i++) {
+        if (isLinear) {
+          const x = rand(5, 25);
+          const k = rand(2, 5);
+          const sub = rand(3, 15);
+          const res = k * x - sub;
+          fillInTheBlanks.push({
+            sentence: `If x = ${x}, then ${k}x - ___ = ${res}`,
+            answer: `${sub}`
+          });
+        } else if (isScience || isSpeed) {
+          const s = rand(3, 9) * 10;
+          const t = rand(2, 6);
+          fillInTheBlanks.push({
+            sentence: `If Speed = ${s} km/h and Time = ${t} hours, then Distance = ___ km.`,
+            answer: `${s * t}`
+          });
+        } else {
+          const type = isPercent ? 1 : isInteger ? 2 : (i % 3);
+          if (type === 0) {
+            const x = rand(10, 30);
+            const k = rand(2, 4);
+            const sub = rand(3, 15);
+            const res = k * x - sub;
+            fillInTheBlanks.push({
+              sentence: `If x = ${x}, then ${k}x - ___ = ${res}`,
+              answer: `${sub}`
+            });
+          } else if (type === 1) {
+            const pct = pick([10, 20, 25, 50]);
+            const whole = rand(2, 12) * 20;
+            const part = (pct * whole) / 100;
+            fillInTheBlanks.push({
+              sentence: `${pct}% of ___ = ${part}`,
+              answer: `${whole}`
+            });
+          } else {
+            const a = -rand(4, 15);
+            const b = -rand(2, 9);
+            fillInTheBlanks.push({
+              sentence: `(${a}) × ___ = ${a * b}`,
+              answer: `${b}`
+            });
+          }
+        }
+      }
+
+      // Procedural Long Answers
+      for (let i = 0; i < countLong; i++) {
+        if (isLinear) {
+          const w = rand(10, 25);
+          const diff = rand(4, 12);
+          const l = w + diff;
+          const perim = 2 * (l + w);
+          longAnswers.push({
+            question: `The length of a rectangular field is ${diff} m more than its breadth. If the perimeter of the field is ${perim} m, set up a linear equation and find its length and breadth.`,
+            marks: 4,
+            modelAnswer: `Let breadth = x m. Then length = (x + ${diff}) m. Perimeter = 2(x + x + ${diff}) = ${perim} => 4x + ${2 * diff} = ${perim} => 4x = ${perim - 2 * diff} => x = ${w} m. Breadth = ${w} m, Length = ${l} m.`
+          });
+        } else if (isScience || isSpeed) {
+          const d1 = rand(3, 6) * 20;
+          const t1 = rand(1, 3);
+          const d2 = rand(4, 8) * 20;
+          const t2 = rand(2, 4);
+          const avg = ((d1 + d2) / (t1 + t2)).toFixed(2);
+          longAnswers.push({
+            question: `A train travels ${d1} km in ${t1} hours and then ${d2} km in ${t2} hours. Calculate the total distance, total time, and average speed of the train.`,
+            marks: 4,
+            modelAnswer: `Total Distance = ${d1} + ${d2} = ${d1 + d2} km. Total Time = ${t1} + ${t2} = ${t1 + t2} hours. Average Speed = Total Distance / Total Time = ${d1 + d2} / ${t1 + t2} = ${avg} km/h.`
+          });
+        } else {
+          const l = rand(20, 50);
+          const w = rand(15, 35);
+          const p = pick([2, 3]);
+          const inner = l * w;
+          const outer = (l + 2 * p) * (w + 2 * p);
+          longAnswers.push({
+            question: `A rectangular garden is ${l} m long and ${w} m wide. A path ${p} m wide is built outside around it. Find the area of the path.`,
+            marks: 4,
+            modelAnswer: `Area of garden = ${l} × ${w} = ${inner} sq m. Outer dimensions = (${l} + ${2 * p}) m by (${w} + ${2 * p}) m = ${l + 2 * p} m × ${w + 2 * p} m. Outer area = ${outer} sq m. Area of path = ${outer} - ${inner} = ${outer - inner} sq m.`
+          });
+        }
+      }
+
+      return {
+        title: `${grade} ${subject} — ${topicPrompt || 'Calculation & Numericals Practice'} (${difficulty})`,
+        subject,
+        grade,
+        mcqs,
+        matchTheFollowing,
+        fillInTheBlanks,
+        longAnswers
+      };
+    }
+
+    // Exponential backoff fetch helper
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let i = 0; i <= maxRetries; i++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          if (response.status === 429 || response.status >= 500) {
+            if (i === maxRetries) throw new Error(`API Error: ${response.status}`);
+            await new Promise(res => setTimeout(res, delay));
+            delay *= 2;
+          } else {
+            const errText = await response.text();
+            throw new Error(`API Error ${response.status}: ${errText}`);
+          }
+        } catch (err) {
+          if (i === maxRetries) throw err;
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // Generate Question Paper via Gemini API
+    configForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideStatus();
+
+      const grade = document.getElementById('gradeSelect').value;
+      const subject = document.getElementById('subject').value;
+      const topicPrompt = document.getElementById('topicPrompt').value.trim();
+      const difficulty = document.getElementById('difficulty').value;
+      const questionStyle = document.getElementById('questionStyle').value;
+      const countMcq = parseInt(document.getElementById('countMcq').value, 10) || 0;
+      const countMatch = parseInt(document.getElementById('countMatch').value, 10) || 0;
+      const countFill = parseInt(document.getElementById('countFill').value, 10) || 0;
+      const countLong = parseInt(document.getElementById('countLong').value, 10) || 0;
+      const genMode = genModeSelect.value;
+
+      const apiKey = apiKeyInput.value.trim();
+
+      if (countMcq + countMatch + countFill + countLong === 0) {
+        showStatus('Please select at least 1 question across any section.', true);
+        return;
+      }
+
+      // Use Offline Smart Generator if selected OR if Auto mode and no API key
+      if (genMode === 'offline' || (genMode === 'auto' && !apiKey)) {
+        emptyState.classList.add('hidden');
+        loadingState.classList.add('hidden');
+        currentPaper = generateOfflinePaper(grade, subject, topicPrompt, difficulty, countMcq, countMatch, countFill, countLong);
+        renderPaper(currentPaper);
+        paperContainer.classList.remove('hidden');
+        btnPrint.classList.remove('hidden');
+        if (genMode === 'auto' && !apiKey) {
+          showStatus('Generated using Offline Smart Generator (no API key entered).', false);
+        }
+        return;
+      }
+
+      if (genMode === 'ai' && !apiKey) {
+        showStatus('Please enter your Gemini API Key at the top, or switch Generation Mode to "Offline Smart Generator". <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold">Get a free key here</a>.', true, true);
+        apiKeyInput.focus();
+        return;
+      }
+
+      // UI Loading state
+      emptyState.classList.add('hidden');
+      paperContainer.classList.add('hidden');
+      loadingState.classList.remove('hidden');
+      btnPrint.classList.add('hidden');
+
+      const systemPrompt = `You are an expert ${grade} educator. Create a high-quality, age-appropriate, curriculum-aligned question paper. Ensure clarity, accurate facts, and pedagogical rigor.`;
+
+      let styleInstructions = '';
+      if (questionStyle === 'Calculation & Numericals') {
+        styleInstructions = `CRITICAL STYLE REQUIREMENT: Focus heavily on actual calculations, algebraic equations, and numerical problem-solving rather than theoretical definitions.
+- Fill in the Blanks: Generate equation/calculation blanks where the student must compute a missing number (e.g., "If x = 25, then 2x - ___ = 46", "15% of ___ = 45", "(-12) × ___ = 96", or Science numericals like "If Distance = 120 km and Time = 2 hr, Speed = ___ km/h"). Provide the exact numerical/short answer.
+- MCQs: Focus on solving equations, finding angles, area/perimeter, percentages, ratios, integers, or physics/chemistry numericals.
+- Match the Following: Match algebraic expressions, equations, or numerical problems in Column A to their solved numerical answers or simplified forms in Column B.
+- Long Answer: Multi-step word problems and calculation problems requiring full working, with step-by-step numerical solutions in the modelAnswer.`;
+      } else if (questionStyle === 'Balanced') {
+        styleInstructions = `STYLE REQUIREMENT: Include an even mix of numerical/calculation problems and conceptual/theory questions across all sections.`;
+      } else {
+        styleInstructions = `STYLE REQUIREMENT: Focus primarily on conceptual understanding, definitions, reasoning, and theory-based questions.`;
+      }
+
+      const userQuery = `Generate a ${grade} question paper for Subject: "${subject}".
+Topics / Instructions: "${topicPrompt}".
+Difficulty: "${difficulty}".
+Question Style: "${questionStyle}".
+${styleInstructions}
+
+Exact question counts required:
+- Multiple Choice Questions (mcqs): ${countMcq}
+- Match the Following pairs (matchTheFollowing): ${countMatch}
+- Fill in the Blanks (fillInTheBlanks): ${countFill} (Use "___" to indicate the blank in each sentence)
+- Long Answer Questions (longAnswers): ${countLong}
+
+If a count is 0, return an empty array for that section.
+
+Return ONLY valid JSON matching this exact structure (no markdown fences):
+{
+  "title": "string",
+  "subject": "string",
+  "mcqs": [{ "question": "string", "options": ["string", "string", "string", "string"], "correctIndex": 0, "explanation": "string" }],
+  "matchTheFollowing": [{ "columnA": "string", "columnB": "string" }],
+  "fillInTheBlanks": [{ "sentence": "string", "answer": "string" }],
+  "longAnswers": [{ "question": "string", "marks": 4, "modelAnswer": "string" }]
+}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json"
+        }
+      };
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        let jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) throw new Error("Empty response from AI.");
+
+        // Strip markdown code fences if present
+        jsonText = jsonText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+        currentPaper = JSON.parse(jsonText);
+        currentPaper.grade = grade;
+        renderPaper(currentPaper);
+
+        loadingState.classList.add('hidden');
+        paperContainer.classList.remove('hidden');
+        btnPrint.classList.remove('hidden');
+      } catch (err) {
+        loadingState.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        showStatus(`Failed to generate paper: ${err.message}. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold">Check/Get Gemini API Key</a> or switch to Offline Smart Generator.`, true, true);
+      }
+    });
+
+    // Render the Question Paper
+    function renderPaper(paper) {
+      scoreBanner.classList.add('hidden');
+      sectionsWrapper.innerHTML = '';
+
+      document.getElementById('paperTitle').textContent = paper.title || 'Assessment';
+      document.getElementById('paperSubject').textContent = paper.subject || '';
+      document.getElementById('paperGrade').textContent = paper.grade || document.getElementById('gradeSelect').value;
+
+      // Calculate Total Marks
+      const mcqMarks = paper.mcqs?.length || 0;
+      const matchMarks = paper.matchTheFollowing?.length || 0;
+      const fillMarks = paper.fillInTheBlanks?.length || 0;
+      const longMarks = (paper.longAnswers || []).reduce((sum, q) => sum + (q.marks || 4), 0);
+      const totalMarks = mcqMarks + matchMarks + fillMarks + longMarks;
+      document.getElementById('paperMarks').textContent = totalMarks;
+
+      let sectionCounter = 1;
+
+      // 1. MCQs
+      if (paper.mcqs && paper.mcqs.length > 0) {
+        const sec = document.createElement('div');
+        sec.className = 'space-y-4';
+        sec.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="text-base font-bold text-slate-900">Section ${String.fromCharCode(64 + sectionCounter++)}: Multiple Choice Questions</h3>
+            <span class="text-xs font-semibold text-slate-500">${mcqMarks} Marks (1 mark each)</span>
+          </div>
+        `;
+        paper.mcqs.forEach((q, idx) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 print-break-inside-avoid';
+          card.id = `mcq-card-${idx}`;
+          const optionsHtml = q.options.map((opt, oIdx) => `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-white cursor-pointer transition">
+              <input type="radio" name="mcq-${idx}" value="${oIdx}" class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <span class="text-sm text-slate-700">${opt}</span>
+            </label>
+          `).join('');
+          card.innerHTML = `
+            <p class="text-sm font-semibold text-slate-900 mb-2">${idx + 1}. ${q.question}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${optionsHtml}</div>
+            <div id="mcq-feedback-${idx}" class="hidden mt-2 text-xs font-medium p-2 rounded-lg"></div>
+          `;
+          sec.appendChild(card);
+        });
+        sectionsWrapper.appendChild(sec);
+      }
+
+      // 2. Match the Following
+      if (paper.matchTheFollowing && paper.matchTheFollowing.length > 0) {
+        const sec = document.createElement('div');
+        sec.className = 'space-y-4 print-break-inside-avoid';
+        sec.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="text-base font-bold text-slate-900">Section ${String.fromCharCode(64 + sectionCounter++)}: Match the Following</h3>
+            <span class="text-xs font-semibold text-slate-500">${matchMarks} Marks (1 mark each)</span>
+          </div>
+        `;
+
+        // Shuffle Column B
+        shuffledMatchOptions = paper.matchTheFollowing.map((item, i) => ({
+          text: item.columnB,
+          originalIndex: i
+        })).sort(() => Math.random() - 0.5);
+
+        const table = document.createElement('div');
+        table.className = 'space-y-2.5';
+        paper.matchTheFollowing.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200 bg-slate-50/50';
+          row.id = `match-row-${idx}`;
+
+          const selectOpts = shuffledMatchOptions.map((opt, sIdx) =>
+            `<option value="${opt.text}">${String.fromCharCode(65 + sIdx)}. ${opt.text}</option>`
+          ).join('');
+
+          row.innerHTML = `
+            <div class="sm:col-span-5 text-sm font-medium text-slate-800">${idx + 1}. ${item.columnA}</div>
+            <div class="sm:col-span-2 text-center text-xs text-slate-400 hidden sm:block">→</div>
+            <div class="sm:col-span-5">
+              <select id="match-select-${idx}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+                <option value="">-- Select Match --</option>
+                ${selectOpts}
+              </select>
+              <div id="match-feedback-${idx}" class="hidden mt-1 text-xs font-medium"></div>
+            </div>
+          `;
+          table.appendChild(row);
+        });
+        sec.appendChild(table);
+        sectionsWrapper.appendChild(sec);
+      }
+
+      // 3. Fill in the Blanks
+      if (paper.fillInTheBlanks && paper.fillInTheBlanks.length > 0) {
+        const sec = document.createElement('div');
+        sec.className = 'space-y-4';
+        sec.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="text-base font-bold text-slate-900">Section ${String.fromCharCode(64 + sectionCounter++)}: Fill in the Blanks</h3>
+            <span class="text-xs font-semibold text-slate-500">${fillMarks} Marks (1 mark each)</span>
+          </div>
+        `;
+        paper.fillInTheBlanks.forEach((q, idx) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 print-break-inside-avoid';
+          card.id = `fill-card-${idx}`;
+          card.innerHTML = `
+            <p class="text-sm text-slate-800 mb-2">${idx + 1}. ${q.sentence}</p>
+            <input type="text" id="fill-input-${idx}" placeholder="Type your answer here..." class="w-full sm:w-72 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none" />
+            <div id="fill-feedback-${idx}" class="hidden mt-2 text-xs font-medium"></div>
+          `;
+          sec.appendChild(card);
+        });
+        sectionsWrapper.appendChild(sec);
+      }
+
+      // 4. Long Answers
+      if (paper.longAnswers && paper.longAnswers.length > 0) {
+        const sec = document.createElement('div');
+        sec.className = 'space-y-4';
+        sec.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 class="text-base font-bold text-slate-900">Section ${String.fromCharCode(64 + sectionCounter++)}: Long Answer Questions</h3>
+            <span class="text-xs font-semibold text-slate-500">${longMarks} Marks</span>
+          </div>
+        `;
+        paper.longAnswers.forEach((q, idx) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 print-break-inside-avoid';
+          card.id = `long-card-${idx}`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <p class="text-sm font-semibold text-slate-900">${idx + 1}. ${q.question}</p>
+              <span id="long-marks-badge-${idx}" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md shrink-0">[${q.marks || 4} Marks]</span>
+            </div>
+            <textarea id="long-input-${idx}" rows="4" placeholder="Write your detailed answer here..." class="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"></textarea>
+            <div id="long-feedback-${idx}" class="hidden mt-2 text-xs font-medium p-2 rounded-lg"></div>
+            <div id="long-model-${idx}" class="hidden mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+              <strong class="block font-bold mb-1">Model Answer / Key Points:</strong>
+              <span>${q.modelAnswer}</span>
+            </div>
+          `;
+          sec.appendChild(card);
+        });
+        sectionsWrapper.appendChild(sec);
+      }
+    }
+
+    // Offline smart grader for Long Answers (matches key numbers & keywords)
+    function gradeLongAnswerOffline(studentText, modelAnswer, maxMarks) {
+      const cleanStudent = (studentText || '').trim().toLowerCase();
+      if (!cleanStudent) {
+        return { awarded: 0, feedback: 'No answer provided.' };
+      }
+
+      // Extract numbers from modelAnswer and studentText
+      const modelNums = [...new Set((modelAnswer.match(/-?\d+(\.\d+)?/g) || []))];
+      const studentNums = new Set(cleanStudent.match(/-?\d+(\.\d+)?/g) || []);
+
+      if (modelNums.length > 0) {
+        let matchedNums = 0;
+        modelNums.forEach(n => {
+          if (studentNums.has(n)) matchedNums++;
+        });
+        const finalNum = modelNums[modelNums.length - 1];
+        const hasFinal = studentNums.has(finalNum);
+        const ratio = matchedNums / modelNums.length;
+        let awarded = Math.round(ratio * maxMarks);
+        if (hasFinal && awarded < Math.ceil(maxMarks * 0.75)) {
+          awarded = Math.ceil(maxMarks * 0.75);
+        }
+        awarded = Math.min(maxMarks, Math.max(0, awarded));
+        return {
+          awarded,
+          feedback: `Auto-graded (Offline): Matched ${matchedNums}/${modelNums.length} key values${hasFinal ? ' including the final answer' : ''}.`
+        };
+      }
+
+      // Fallback to keyword matching for theory questions
+      const stopWords = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'are', 'was', 'were', 'have', 'has', 'into', 'then', 'than']);
+      const keywords = [...new Set(modelAnswer.toLowerCase().split(/\W+/).filter(w => w.length > 3 && !stopWords.has(w)))];
+      let matchedKw = 0;
+      keywords.forEach(kw => {
+        if (cleanStudent.includes(kw)) matchedKw++;
+      });
+      const ratio = keywords.length > 0 ? matchedKw / Math.min(keywords.length, 6) : 0;
+      const awarded = Math.min(maxMarks, Math.round(Math.min(1, ratio) * maxMarks));
+      return {
+        awarded,
+        feedback: `Auto-graded (Offline): Matched ${matchedKw} key concepts.`
+      };
+    }
+
+    // Grade All Answers (Objective + Long Answers)
+    btnGrade.addEventListener('click', async () => {
+      if (!currentPaper) return;
+
+      const originalBtnHtml = btnGrade.innerHTML;
+      btnGrade.disabled = true;
+      btnGrade.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Grading...`;
+
+      let objectiveScore = 0;
+      let maxObjective = 0;
+
+      // Grade MCQs
+      (currentPaper.mcqs || []).forEach((q, idx) => {
+        maxObjective++;
+        const selected = document.querySelector(`input[name="mcq-${idx}"]:checked`);
+        const feedback = document.getElementById(`mcq-feedback-${idx}`);
+        const card = document.getElementById(`mcq-card-${idx}`);
+        feedback.classList.remove('hidden');
+
+        if (selected && parseInt(selected.value, 10) === q.correctIndex) {
+          objectiveScore++;
+          card.className = 'p-4 rounded-xl border border-emerald-300 bg-emerald-50/40 print-break-inside-avoid';
+          feedback.className = 'mt-2 text-xs font-medium p-2 rounded-lg bg-emerald-100 text-emerald-800';
+          feedback.textContent = `✓ Correct! ${q.explanation}`;
+        } else {
+          card.className = 'p-4 rounded-xl border border-red-300 bg-red-50/40 print-break-inside-avoid';
+          feedback.className = 'mt-2 text-xs font-medium p-2 rounded-lg bg-red-100 text-red-800';
+          feedback.textContent = `✗ Incorrect. Correct answer: "${q.options[q.correctIndex]}". ${q.explanation}`;
+        }
+      });
+
+      // Grade Match the Following
+      (currentPaper.matchTheFollowing || []).forEach((item, idx) => {
+        maxObjective++;
+        const select = document.getElementById(`match-select-${idx}`);
+        const feedback = document.getElementById(`match-feedback-${idx}`);
+        const row = document.getElementById(`match-row-${idx}`);
+        feedback.classList.remove('hidden');
+
+        if (select.value === item.columnB) {
+          objectiveScore++;
+          row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-emerald-300 bg-emerald-50/40';
+          feedback.className = 'mt-1 text-xs font-medium text-emerald-700';
+          feedback.textContent = '✓ Correct match';
+        } else {
+          row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-red-300 bg-red-50/40';
+          feedback.className = 'mt-1 text-xs font-medium text-red-700';
+          feedback.textContent = `✗ Correct match: ${item.columnB}`;
+        }
+      });
+
+      // Grade Fill in the Blanks
+      (currentPaper.fillInTheBlanks || []).forEach((q, idx) => {
+        maxObjective++;
+        const input = document.getElementById(`fill-input-${idx}`);
+        const feedback = document.getElementById(`fill-feedback-${idx}`);
+        const card = document.getElementById(`fill-card-${idx}`);
+        feedback.classList.remove('hidden');
+
+        const userAns = input.value.trim().toLowerCase();
+        const correctAns = q.answer.trim().toLowerCase();
+
+        const userNum = Number(userAns);
+        const correctNum = Number(correctAns);
+        const isNumericMatch = userAns !== '' && correctAns !== '' && !Number.isNaN(userNum) && !Number.isNaN(correctNum) && userNum === correctNum;
+
+        if ((userAns === correctAns && userAns !== '') || isNumericMatch) {
+          objectiveScore++;
+          card.className = 'p-4 rounded-xl border border-emerald-300 bg-emerald-50/40 print-break-inside-avoid';
+          feedback.className = 'mt-2 text-xs font-medium text-emerald-700';
+          feedback.textContent = '✓ Correct!';
+        } else {
+          card.className = 'p-4 rounded-xl border border-red-300 bg-red-50/40 print-break-inside-avoid';
+          feedback.className = 'mt-2 text-xs font-medium text-red-700';
+          feedback.textContent = `✗ Correct answer: ${q.answer}`;
+        }
+      });
+
+      // Grade Long Answers (AI if key provided, else Offline smart grader)
+      const longList = currentPaper.longAnswers || [];
+      let longScore = 0;
+      let maxLong = longList.reduce((sum, q) => sum + (q.marks || 4), 0);
+      let longResults = null;
+
+      const apiKey = apiKeyInput.value.trim();
+      if (longList.length > 0 && apiKey && genModeSelect.value !== 'offline') {
+        try {
+          const itemsToGrade = longList.map((q, idx) => ({
+            index: idx,
+            question: q.question,
+            maxMarks: q.marks || 4,
+            modelAnswer: q.modelAnswer,
+            studentAnswer: document.getElementById(`long-input-${idx}`).value.trim()
+          }));
+          const gradePrompt = `Grade these ${currentPaper.grade || 'school'} student answers fairly. Award partial marks for correct steps even if the final answer has a minor error. Return ONLY a JSON array of objects: [{"index": 0, "awarded": 3, "feedback": "short 1-sentence feedback"}].\n\nItems:\n${JSON.stringify(itemsToGrade)}`;
+          const res = await fetchWithBackoff(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: gradePrompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+          const data = await res.json();
+          let txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          txt = txt.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          longResults = JSON.parse(txt);
+        } catch (e) {
+          longResults = null; // Fallback to offline grader
+        }
+      }
+
+      longList.forEach((q, idx) => {
+        const maxM = q.marks || 4;
+        const studentAns = document.getElementById(`long-input-${idx}`).value;
+        const aiRes = Array.isArray(longResults) ? longResults.find(r => r.index === idx) : null;
+        const graded = aiRes
+          ? { awarded: Math.min(maxM, Math.max(0, Number(aiRes.awarded) || 0)), feedback: aiRes.feedback || 'Graded by AI.' }
+          : gradeLongAnswerOffline(studentAns, q.modelAnswer, maxM);
+
+        longScore += graded.awarded;
+
+        const card = document.getElementById(`long-card-${idx}`);
+        const badge = document.getElementById(`long-marks-badge-${idx}`);
+        const feedbackEl = document.getElementById(`long-feedback-${idx}`);
+        const modelEl = document.getElementById(`long-model-${idx}`);
+
+        badge.textContent = `${graded.awarded} / ${maxM} Marks`;
+        feedbackEl.classList.remove('hidden');
+        modelEl.classList.remove('hidden');
+
+        if (graded.awarded === maxM) {
+          card.className = 'p-4 rounded-xl border border-emerald-300 bg-emerald-50/40 print-break-inside-avoid';
+          badge.className = 'text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md shrink-0';
+          feedbackEl.className = 'mt-2 text-xs font-medium p-2 rounded-lg bg-emerald-100 text-emerald-800';
+        } else if (graded.awarded > 0) {
+          card.className = 'p-4 rounded-xl border border-amber-300 bg-amber-50/40 print-break-inside-avoid';
+          badge.className = 'text-xs font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md shrink-0';
+          feedbackEl.className = 'mt-2 text-xs font-medium p-2 rounded-lg bg-amber-100 text-amber-800';
+        } else {
+          card.className = 'p-4 rounded-xl border border-red-300 bg-red-50/40 print-break-inside-avoid';
+          badge.className = 'text-xs font-semibold text-red-800 bg-red-100 px-2 py-0.5 rounded-md shrink-0';
+          feedbackEl.className = 'mt-2 text-xs font-medium p-2 rounded-lg bg-red-100 text-red-800';
+        }
+        feedbackEl.textContent = graded.feedback;
+      });
+
+      const totalScore = objectiveScore + longScore;
+      const totalMax = maxObjective + maxLong;
+      const pct = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+
+      scoreText.textContent = `${totalScore} / ${totalMax} Marks (${pct}%)`;
+      document.getElementById('scoreBreakdown').textContent = `Objective: ${objectiveScore}/${maxObjective} • Long Answers: ${longScore}/${maxLong}`;
+      scoreBanner.classList.remove('hidden');
+      scoreBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      btnGrade.disabled = false;
+      btnGrade.innerHTML = originalBtnHtml;
+    });
+
+    // Reset Answers
+    btnReset.addEventListener('click', () => {
+      if (currentPaper) renderPaper(currentPaper);
+    });
+  </script>
+</body>
+</html>
